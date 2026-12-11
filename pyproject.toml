@@ -7,7 +7,9 @@ authors = [
     { name = "Jakub Liška", email = "83242542+Lamak121@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "mcp>=2.3.0",
+]
 
 [project.scripts]
 40k-mcp = "_40k_mcp:main"
@@ -18,3 +20,8 @@ module-name = "_40k_mcp"
 [build-system]
 requires = ["uv_build>=0.13.14,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mcp[cli]>=2.3.0",
+]
