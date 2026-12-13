@@ -84,11 +84,7 @@ MAX_SIZE = len(MARKDOWN)
 def get_core_rules_page(page: int, page_size: int) -> str:
     max_page = MAX_SIZE // page_size
     if page > max_page:
-        raise ValueError(f"Page is outside the document. Must be at most {max_page}")
-    if page_size > MAX_SIZE:
-        raise ValueError(
-            f"Requested size is larger than the document. Must be at most {MAX_SIZE}"
-        )
+        raise ValueError(f"Page is outside the document. Must be at most {max_page}.")
 
     if page + 1 > max_page:
         return MARKDOWN[page * page_size :]
