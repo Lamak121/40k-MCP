@@ -115,7 +115,7 @@ MAX_SIZE = len(LLM_READABLE)
 
 
 def get_core_rules_page(page: int, page_size: int) -> str:
-    max_page = (MAX_SIZE - 1) // page_size
+    max_page = MAX_SIZE // page_size
     if page > max_page:
         raise ValueError(f"Page is outside the document. Must be at most {max_page}.")
 
@@ -126,7 +126,7 @@ def get_core_rules_page(page: int, page_size: int) -> str:
 
 def get_core_rules_index(page_size: int) -> str:
     result = [
-        f"Core rules section index, total pages {(MAX_SIZE - 1) // page_size} ({page_size=}):"
+        f"Core rules section index, total pages {MAX_SIZE // page_size} ({page_size=}):"
     ]
     for section in SECTIONS:
         index = LLM_READABLE.index(section)
@@ -134,8 +134,20 @@ def get_core_rules_index(page_size: int) -> str:
     return "\n".join(result)
 
 
-def search_for_substring(sub: str, page_size: int) -> str:
-    index = LLM_READABLE.casefold().find(sub.casefold())
-    if index == -1:
+def search_for_substring(sub: str, page_size: int, max_occur: int) -> str:
+    start = -1
+    occurences = []
+    folded_sub = sub.casefold()
+    folded_llm_readable = LLM_READABLE.casefold()
+    while len(occurences) < max_occur:
+        start = folded_llm_readable.find(folded_sub, start + 1)
+        if start == -1:
+            break
+        occurences.append(start)
+
+    if not occurences:
         return f"sub='{sub}' was not found"
-    return f"Found on page: {index // page_size}\nContext:\n{LLM_READABLE[index - 50 : index + 50]}"
+    result = "Occurences:\n\n"
+    for occ in occurences:
+        result += f"Page: {occ // page_size}\nContext:\n{LLM_READABLE[max(0, occ - 50) : min(MAX_SIZE, occ + 50)]}\n\n"
+    return result
