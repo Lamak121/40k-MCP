@@ -11,6 +11,7 @@ from _40k_mcp.core_rules import (
 )
 
 DEFAULT_PAGE_SIZE = 2000
+DEFAULT_SEARCH_OCCUR = 5
 mcp = MCPServer("40K Rules Exposer")
 
 
@@ -36,11 +37,12 @@ def core_rules_index(page_size: Annotated[int, Field(gt=0)] = DEFAULT_PAGE_SIZE)
 def core_rules_search(
     sub: Annotated[str, Field(min_length=3)],
     page_size: Annotated[int, Field(gt=0)] = DEFAULT_PAGE_SIZE,
+    max_occur: Annotated[int, Field(gt=0, lt=10)] = DEFAULT_SEARCH_OCCUR,
 ) -> str:
     """**Exact** case-insensitive search for substring ``sub`` in the Core Rules.
 
-    Returns page of first occurence and a bit of context."""
-    return search_for_substring(sub, page_size)
+    Returns at most ``max_occur`` occurences and a bit of context for each."""
+    return search_for_substring(sub, page_size, max_occur)
 
 
 def main() -> None:
