@@ -9,6 +9,9 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "mcp>=2.3.0",
+    "pydantic>=2.14.4",
+    "pypandoc-binary>=1.17",
+    "requests>=2.34.2",
 ]
 
 [project.scripts]
