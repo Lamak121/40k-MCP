@@ -1,8 +1,12 @@
+import pickle
 import re
+from datetime import datetime, timedelta
 from html.parser import HTMLParser
+from pathlib import Path
 
 import pypandoc
 import requests
+from pydantic import BaseModel
 
 CORE_RULES_URL = "https://40k-rules.warhammer-community.com/en/core-rules"
 SKIP_TAGS = {
@@ -25,6 +29,13 @@ SKIP_TAGS = {
     "svg",
     "path",
 }
+CACHE_PATH = Path(__file__).parent.parent.parent / ".core_rules"
+
+
+class Cache(BaseModel):
+    ttl: datetime
+    content: str
+    sections: list[str]
 
 
 class CoreRulesParser(HTMLParser):
@@ -70,16 +81,36 @@ class CoreRulesParser(HTMLParser):
                 self.main_sections.append(data)
 
 
-response = requests.get(CORE_RULES_URL)
-response.raise_for_status()
-parser = CoreRulesParser()
-parser.feed(response.text)
-parser.close()
-html_str = "".join(parser.output)
-LLM_READABLE = pypandoc.convert_text(
-    html_str, "asciidoc", "html", extra_args=["--wrap=none", "--eol=lf"]
-)
-SECTIONS = parser.main_sections
+def load_cache() -> Cache | None:
+    if CACHE_PATH.exists():
+        with open(CACHE_PATH, "rb") as f:
+            cache = Cache.model_validate(pickle.load(f, encoding="utf8"))
+        if cache.ttl > datetime.now():
+            return cache
+    return None
+
+
+def write_cache(content: str, sections: list[str]) -> Cache:
+    cache = Cache(content=content, ttl=datetime.now() + timedelta(1), sections=sections)
+    with open(CACHE_PATH, "wb") as f:
+        pickle.dump(cache, f)
+    return cache
+
+
+cache = load_cache()
+if not cache:
+    response = requests.get(CORE_RULES_URL)
+    response.raise_for_status()
+    parser = CoreRulesParser()
+    parser.feed(response.text)
+    parser.close()
+    html_str = "".join(parser.output)
+    adoc_str = pypandoc.convert_text(
+        html_str, "asciidoc", "html", extra_args=["--wrap=none", "--eol=lf"]
+    )
+    cache = write_cache(adoc_str, parser.main_sections)
+LLM_READABLE = cache.content
+SECTIONS = cache.sections
 MAX_SIZE = len(LLM_READABLE)
 
 
