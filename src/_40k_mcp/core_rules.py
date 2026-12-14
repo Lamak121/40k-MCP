@@ -97,3 +97,10 @@ def get_core_rules_index(page_size: int) -> str:
         index = MARKDOWN.index(section)
         result.append(f"\t{section}, page: {index // page_size}")
     return "\n".join(result)
+
+
+def search_for_substring(sub: str, page_size: int) -> str:
+    index = MARKDOWN.casefold().find(sub.casefold())
+    if not index:
+        return f"sub={sub} was not found."
+    return f"Found on page: {index // page_size}\nContext:\n{MARKDOWN[index - 50 : index + 50]}"
