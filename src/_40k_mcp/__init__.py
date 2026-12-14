@@ -1,0 +1,1 @@
+from _40k_mcp.main import main as main

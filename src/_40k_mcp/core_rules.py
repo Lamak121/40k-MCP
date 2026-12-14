@@ -60,6 +60,8 @@ class CoreRulesParser(HTMLParser):
             self._in_main = False
         if tag not in SKIP_TAGS and self._in_main:
             self.output.append(f"</{tag}>")
+        if tag == "h1":
+            self._check_for_section = False
 
     def handle_data(self, data: str) -> None:
         if self._in_main:
@@ -74,26 +76,35 @@ parser = CoreRulesParser()
 parser.feed(response.text)
 parser.close()
 html_str = "".join(parser.output)
-MARKDOWN = pypandoc.convert_text(
-    html_str, "gfm-raw_html", "html", extra_args=["--wrap=none", "--eol=lf"]
+LLM_READABLE = pypandoc.convert_text(
+    html_str, "asciidoc", "html", extra_args=["--wrap=none", "--eol=lf"]
 )
 SECTIONS = parser.main_sections
-MAX_SIZE = len(MARKDOWN)
+MAX_SIZE = len(LLM_READABLE)
 
 
 def get_core_rules_page(page: int, page_size: int) -> str:
-    max_page = MAX_SIZE // page_size
+    max_page = (MAX_SIZE - 1) // page_size
     if page > max_page:
         raise ValueError(f"Page is outside the document. Must be at most {max_page}.")
 
     if page + 1 > max_page:
-        return MARKDOWN[page * page_size :]
-    return MARKDOWN[page * page_size : (page + 1) * page_size]
+        return LLM_READABLE[page * page_size :]
+    return LLM_READABLE[page * page_size : (page + 1) * page_size]
 
 
 def get_core_rules_index(page_size: int) -> str:
-    result = ["Core rules section index:"]
+    result = [
+        f"Core rules section index, total pages {(MAX_SIZE - 1) // page_size} ({page_size=}):"
+    ]
     for section in SECTIONS:
-        index = MARKDOWN.index(section)
+        index = LLM_READABLE.index(section)
         result.append(f"\t{section}, page: {index // page_size}")
     return "\n".join(result)
+
+
+def search_for_substring(sub: str, page_size: int) -> str:
+    index = LLM_READABLE.casefold().find(sub.casefold())
+    if index == -1:
+        return f"sub='{sub}' was not found"
+    return f"Found on page: {index // page_size}\nContext:\n{LLM_READABLE[index - 50 : index + 50]}"

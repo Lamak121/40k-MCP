@@ -4,7 +4,11 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
-from _40k_mcp.core_rules import get_core_rules_index, get_core_rules_page
+from _40k_mcp.core_rules import (
+    get_core_rules_index,
+    get_core_rules_page,
+    search_for_substring,
+)
 
 DEFAULT_PAGE_SIZE = 2000
 mcp = MCPServer("40K Rules Exposer")
@@ -28,5 +32,16 @@ def core_rules_index(page_size: Annotated[int, Field(gt=0)] = DEFAULT_PAGE_SIZE)
     return get_core_rules_index(page_size)
 
 
-if __name__ == "__main__":
+@mcp.tool()
+def core_rules_search(
+    sub: Annotated[str, Field(min_length=3)],
+    page_size: Annotated[int, Field(gt=0)] = DEFAULT_PAGE_SIZE,
+) -> str:
+    """**Exact** case-insensitive search for substring ``sub`` in the Core Rules.
+
+    Returns page of first occurence and a bit of context."""
+    return search_for_substring(sub, page_size)
+
+
+def main() -> None:
     mcp.run("stdio")
