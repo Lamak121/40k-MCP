@@ -36,12 +36,12 @@ def core_rules_index(page_size: Annotated[int, Field(gt=0)] = DEFAULT_PAGE_SIZE)
 def core_rules_search(
     sub: Annotated[str, Field(min_length=3)],
     page_size: Annotated[int, Field(gt=0)] = DEFAULT_PAGE_SIZE,
-):
+) -> str:
     """**Exact** case-insensitive search for substring ``sub`` in the Core Rules.
 
     Returns page of first occurence and a bit of context."""
     return search_for_substring(sub, page_size)
 
 
-if __name__ == "__main__":
+def main() -> None:
     mcp.run("stdio")
